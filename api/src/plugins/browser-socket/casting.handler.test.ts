@@ -94,6 +94,22 @@ describe("handleCastSession cleanup", () => {
     expect(mockDisconnect).toHaveBeenCalledTimes(1);
   });
 
+  it("connects without forcing a viewport on the session's pages", async () => {
+    await handleCastSession(
+      { url: "/v1/sessions/session-abc/cast?pageId=invalid-nonexistent-page" } as any,
+      mockSocket as any,
+      Buffer.alloc(0),
+      mockWss as any,
+      mockSessionService as any,
+      { pageId: "invalid-nonexistent-page" },
+    );
+    await upgradePromise;
+
+    expect(puppeteer.connect).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultViewport: null }),
+    );
+  });
+
   it("disconnects the browser when the requested pageIndex is out of range", async () => {
     const mockRequest = {
       url: "/v1/sessions/session-abc/cast?pageIndex=99",

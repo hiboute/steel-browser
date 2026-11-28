@@ -175,7 +175,10 @@ export async function handleCastSession(
       // socket would always land on the primary browser.
       const browserWSEndpoint = session.cdpService.getWsEndpoint();
       if (!browserWSEndpoint) throw new Error(`Browser of session ${session.id} is not running`);
-      browser = await puppeteer.connect({ browserWSEndpoint });
+      // defaultViewport: null. Puppeteer's default (800x600) would be forced on
+      // every page while a viewer is connected, so the agent (Playwright, no
+      // override) and the person would see different layouts of the same tab.
+      browser = await puppeteer.connect({ browserWSEndpoint, defaultViewport: null });
 
       if (!browser) {
         console.error("Failed to connect to browser");

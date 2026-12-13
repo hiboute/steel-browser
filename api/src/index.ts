@@ -1,3 +1,4 @@
+import { Sentry, sentryEnabled } from "./sentry.js";
 import fastify from "fastify";
 import fastifyCors from "@fastify/cors";
 import fastifySensible from "@fastify/sensible";
@@ -21,6 +22,7 @@ export const server = fastify({
 });
 
 const setupServer = async () => {
+  if (sentryEnabled) Sentry.setupFastifyErrorHandler(server);
   await server.register(fastifySensible);
   await server.register(fastifyCors, { origin: true });
 
@@ -78,6 +80,7 @@ const shutdown = async (signal: NodeJS.Signals) => {
   } catch (err) {
     server.log.error(err);
   }
+  if (sentryEnabled) await Sentry.flush(2000);
   process.exit(0);
 };
 

@@ -5,6 +5,7 @@ import * as Sentry from "@sentry/node";
 // unhandled rejections are reported by the SDK's default integrations; the Fastify
 // error handler (index.ts) reports every 5xx of a route. Traces stay with the
 // OpenTelemetry tracer (telemetry/): Sentry keeps 10 % only, for an error's context.
+// SDK 11 sends no personal data by default (dataCollection), so nothing to turn off.
 export const sentryEnabled = Boolean(process.env.SENTRY_DSN);
 
 if (sentryEnabled) {
@@ -13,7 +14,6 @@ if (sentryEnabled) {
     environment: process.env.SENTRY_ENVIRONMENT || "production",
     release: process.env.SENTRY_RELEASE || undefined,
     tracesSampleRate: Number(process.env.SENTRY_TRACES_SAMPLE_RATE ?? "0.1"),
-    sendDefaultPii: false,
   });
 }
 

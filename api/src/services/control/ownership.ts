@@ -191,7 +191,8 @@ export class OwnershipService {
   ) {
     return this.serial(id, async () => {
       const r = this.resource(id, actor);
-      if (actor.role !== "operator") this.assert(id, actor, token);
+      if (actor.role !== "operator" && !this.isOwnTakeover(id, actor, options))
+        this.assert(id, actor, token);
       const next = { ...actor, id: options.ownerId ?? actor.id };
       if (next.id !== actor.id && actor.role !== "operator")
         throw new AccessError(
@@ -200,6 +201,24 @@ export class OwnershipService {
         );
       return this.issue(id, r, next, options.mode, options.ttlMs);
     });
+  }
+  /**
+   * A person takes the browser back from their own agent: the lease is free or
+   * held in agent mode by the same principal, and the new lease is a human one
+   * for that principal. A human lease, or another principal's, still needs its
+   * token or an operator.
+   */
+  private isOwnTakeover(
+    id: string,
+    actor: Actor,
+    options: { mode: "human" | "agent"; ownerId?: string },
+  ) {
+    const lease = this.get(id);
+    return (
+      options.mode === "human" &&
+      (options.ownerId ?? actor.id) === actor.id &&
+      (!lease || (lease.mode === "agent" && lease.ownerId === actor.id))
+    );
   }
   async invalidate(id: string) {
     return this.serial(id, async () => {

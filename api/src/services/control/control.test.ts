@@ -118,6 +118,29 @@ describe("fenced leases", () => {
     expect(control.owner("s")).toBe(agent.id);
     expect(control.canRead("s", agent)).toBe(true);
   });
+  it("a person takes the browser back from their own agent without its token", async () => {
+    const agentLease = await control.acquire("s", agent, { mode: "agent" });
+    const taken = await control.transfer("s", agent, undefined, { mode: "human" });
+    expect(taken.lease).toMatchObject({ ownerId: agent.id, mode: "human" });
+    expect(() => control.assert("s", agent, agentLease.token)).toThrow();
+    await expect(control.transfer("s", agent, undefined, { mode: "agent" })).rejects.toMatchObject({
+      code: "control_required",
+    });
+    await expect(control.transfer("s", agent, undefined, { mode: "human" })).rejects.toMatchObject({
+      code: "control_required",
+    });
+  });
+  it("own takeover never reaches another principal's lease or a delegation", async () => {
+    const other = { ...agent, id: "other@example.test" };
+    await control.transfer("s", human, undefined, { mode: "agent", ownerId: other.id });
+    await expect(control.transfer("s", agent, undefined, { mode: "human" })).rejects.toMatchObject({
+      code: "control_required",
+    });
+    await control.invalidate("s");
+    await expect(
+      control.transfer("s", agent, undefined, { mode: "human", ownerId: other.id }),
+    ).rejects.toMatchObject({ code: "control_required" });
+  });
   it("operator delegation grants active controller access without losing original ownership", async () => {
     const next = { ...agent, id: "delegated" };
     const issued = await control.transfer("s", human, undefined, {
